@@ -483,7 +483,7 @@ function setupDesk(){
 /* ---------- engine ---------- */
 const cl=id=>S.cs.find(c=>c.id===id);
 const stamp=t=>{const d=new Date(S.wall0+t*1000),p=n=>String(n).padStart(2,'0');return`${p(d.getMonth()+1)}/${p(d.getDate())}/${d.getFullYear()}, ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;};
-function msg(c,from,text){S.msgs.push({c,from,text,t:S.t});if(from!=='me'&&c!==S.sel){const x=cl(c);if(x)x.unread++;}S.chatDirty=true;}
+function msg(c,from,text){S.msgs.push({c,from,text,t:S.t});const x=cl(c);if(x){x.act=(S.actSeq=(S.actSeq||0)+1);if(from!=='me'&&c!==S.sel)x.unread++;}S.chatDirty=true;}
 const say=(c,t)=>msg(c,'th',t);
 const sys=(c,t)=>msg(c,'sy',t);
 function trade(tk,q,px,venue,cp){
@@ -845,7 +845,8 @@ function render(){
  else{setPosHead();const V=ib?0:pv();const rows=TKS.filter(k=>ib?S.book[k].pos||S.book[k].real:true);
   $('pos').innerHTML=rows.map(k=>{const p=S.book[k],u=unreal(k),val=p.pos*S.px[k],net=u+p.real;return`<tr><td>${k}</td><td class="r ${sgn(p.pos)}">${f0(p.pos)}</td><td class="r">${p.pos?f2(p.avg):0}</td><td class="r ${sgn(val)}">${f0(val)}</td><td class="r ${sgn(u)}">${f0(u)}</td><td class="r">${f0(p.real)}</td><td class="r ${sgn(net)}">${f0(net)}</td>${ib?'':`<td class="r ${val/V<0.0995||val/V>0.3005?'bad':'up'}">${Math.round(val/V*100)}%</td>`}</tr>`;}).join('');}
  const f=$('cSearch').value.trim().toLowerCase(),cs=[...S.rooms.map(r=>({...r,team:'',unread:0})),...S.cs].filter(c=>!f||(c.name+' '+c.team).toLowerCase().includes(f));
- cs.sort((a,b)=>(!a.team?-2:0)-(!b.team?-2:0)||(b.unread>0)-(a.unread>0));
+ // a contact moves up only when a new message arrives; opening or leaving a chat never reorders the list
+ cs.sort((a,b)=>(!a.team?-2:0)-(!b.team?-2:0)||(b.act||0)-(a.act||0));
  $('contacts').innerHTML=cs.map(c=>`<button type="button" data-c="${c.id}" class="${c.unread?'un':''}" aria-pressed="${S.sel===c.id}"><span>${esc(c.name)}</span><span>${esc(c.team)}</span></button>`).join('');
  const who=cl(S.sel);$('chatWho').innerHTML=who?`${esc(who.team)}-${ib?'AM':'IBTRD'}<br>SINGLE`:`${esc((S.rooms.find(r=>r.id===S.sel)||{}).name||'')}<br>GROUP`;
  if(S.chatDirty){const L=S.msgs.filter(m=>m.c===S.sel).slice(-80);const lg=$('log');lg.innerHTML=L.map(m=>{const c=cl(m.c);return`<div class="${m.from}">[${m.from==='me'?stamp(m.t).split(', ')[1]:stamp(m.t)}] ${m.from==='me'?'You':m.from==='sy'?'You':esc(c?c.name+' - '+c.team:'')}: ${esc(m.text)}</div>`;}).join('');lg.scrollTop=lg.scrollHeight;S.chatDirty=false;}
